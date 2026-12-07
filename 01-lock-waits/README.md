@@ -12,9 +12,13 @@
 
 ## 2. 复现步骤
 
-先在会话 A 初始化测试库：
+先在宿主机终端初始化测试库：
+```sh
+docker exec -i nightbite-mysql mysql -uroot -pnightbite < 01-lock-waits/setup.sql
+```
+
+在**会话 A**（`docker exec -it nightbite-mysql mysql -uroot -pnightbite mysql_lock_lab`）持锁不提交：
 ```sql
-SOURCE 01-lock-waits/setup.sql;
 SELECT CONNECTION_ID() AS session_a_conn_id;
 BEGIN;
 SELECT * FROM orders WHERE id = 1 FOR UPDATE;
@@ -22,7 +26,6 @@ SELECT * FROM orders WHERE id = 1 FOR UPDATE;
 
 切到**会话 B**（看到卡住不动）：
 ```sql
-USE mysql_lock_lab;
 SELECT CONNECTION_ID() AS session_b_conn_id;
 UPDATE orders SET status = 'cancelled' WHERE id = 1 AND status = 'pending';
 ```

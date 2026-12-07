@@ -10,25 +10,25 @@
 
 ## 2. 复现步骤
 
-会话 A（领走 1 号单并持锁）：
+先在宿主机初始化：`docker exec -i nightbite-mysql mysql -uroot -pnightbite < 05-skip-locked-queue/setup.sql`
+
+会话 A（领走 1 号到期单并持锁）：
 ```sql
-SOURCE 05-skip-locked-queue/setup.sql;
 BEGIN;
-SELECT id FROM orders WHERE status = 'pending' ORDER BY expires_at ASC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED;
+SELECT id FROM orders WHERE status = 'pending' AND expires_at <= NOW() ORDER BY expires_at ASC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED;
 ```
 
 会话 B 对比两种写法：
 ```sql
-USE mysql_lock_lab;
 BEGIN;
--- ① 试试不带 SKIP LOCKED（观察卡住，按 Ctrl+C 中断查询）：
-SELECT id FROM orders WHERE status = 'pending' ORDER BY expires_at ASC, id ASC LIMIT 1 FOR UPDATE;
+-- ① 试试不带 SKIP LOCKED（观察卡住，按 Ctrl+C 中断当前查询，会看到预期的 ERROR 1317 Query execution was interrupted）：
+SELECT id FROM orders WHERE status = 'pending' AND expires_at <= NOW() ORDER BY expires_at ASC, id ASC LIMIT 1 FOR UPDATE;
 
 -- ② 换成带 SKIP LOCKED（观察 0 等待返回哪一行！）：
-SELECT id FROM orders WHERE status = 'pending' ORDER BY expires_at ASC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED;
+SELECT id FROM orders WHERE status = 'pending' AND expires_at <= NOW() ORDER BY expires_at ASC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED;
 ROLLBACK;
 ```
-最后两边 `ROLLBACK;` 收尾。
+最后会话 A 也执行 `ROLLBACK;` 收尾。
 
 ## 3. 实测观察（亲手填）
 

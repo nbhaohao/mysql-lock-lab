@@ -16,9 +16,10 @@
 ## 2. 复现步骤
 
 ### 第一轮：默认 `REPEATABLE READ`
+宿主机初始化：`docker exec -i nightbite-mysql mysql -uroot -pnightbite < 03-isolation-read-phenomena/setup.sql`
+
 会话 A：
 ```sql
-SOURCE 03-isolation-read-phenomena/setup.sql;
 SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 BEGIN;
 SELECT status FROM orders WHERE id = 1; -- T1：首次快照读
@@ -26,7 +27,6 @@ SELECT status FROM orders WHERE id = 1; -- T1：首次快照读
 
 会话 B（并发完成支付）：
 ```sql
-USE mysql_lock_lab;
 UPDATE orders SET status = 'paid' WHERE id = 1;
 ```
 
@@ -39,7 +39,15 @@ COMMIT;
 ```
 
 ### 第二轮：切 `READ COMMITTED` 对照
-把会话 A 改成 `SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;`，重跑 `SOURCE 03-isolation-read-phenomena/setup.sql;` 与上面完全相同的步骤，对比 `T3a` 的输出。
+宿主机重新初始化：`docker exec -i nightbite-mysql mysql -uroot -pnightbite < 03-isolation-read-phenomena/setup.sql`
+
+在会话 A **将隔离级别替换为 `READ COMMITTED`**（注意不要再跑上面的 `REPEATABLE READ` 语句）：
+```sql
+SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN;
+SELECT status FROM orders WHERE id = 1; -- T1
+```
+再让会话 B 执行 `UPDATE orders SET status = 'paid' WHERE id = 1;`，切回会话 A 执行 `T3a` 与 `T3b` 对比输出。
 
 ## 3. 实测观察与一句话结论（亲手填）
 

@@ -4,13 +4,18 @@
 
 ## 环境前置
 
-本机运行 MySQL 8.4（例如 `127.0.0.1:3306`），打开任意两个终端执行：
+本机运行 MySQL 8.4（例如 `nightbite-mysql` 容器监听 `127.0.0.1:3306`）。在仓库根目录初始化任一实验并进入交互式会话（无需宿主机额外装 `mysql` 客户端，也不会踩容器内找不到宿主机相对路径的 `SOURCE` 坑）：
 
 ```sh
-docker exec -it nightbite-mysql mysql -uroot -pnightbite
+cd ~/SideProjects/mysql-lock-lab
+# 1. 初始化当前实验数据（仅操作独立库 mysql_lock_lab）
+docker exec -i nightbite-mysql mysql -uroot -pnightbite < 01-lock-waits/setup.sql
+
+# 2. 在 2–3 个终端分别打开交互会话
+docker exec -it nightbite-mysql mysql -uroot -pnightbite mysql_lock_lab
 ```
 
-每个实验目录自带幂等初始化脚本 `setup.sql`（仅操作独立库 `mysql_lock_lab`）。
+> 若宿主机已安装 `mysql-client`（如 `/opt/homebrew/opt/mysql-client/bin/mysql`），也可直接在仓库根目录执行 `mysql --protocol=TCP -h127.0.0.1 -P3306 -uroot -p` 后使用 `SOURCE 01-lock-waits/setup.sql;`。
 
 ## 实验目录（3 必做 + 2 可选，总计 ≤ 3 小时）
 
